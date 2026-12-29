@@ -165,11 +165,6 @@ NSMutableArray* vettedAliases;
 // Run when receiving a new message from the tcp socket
 -(void) handleMessage: (NetworkController*)controller  message:(NSString *)message {
     // The data is in the form of a json string, so we need to convert it to a NSDictionary
-    // for some reason the data is sometimes duplicated, so account for that
-    NSRange range = [message rangeOfString:@"}\n{"];
-    if(range.location != NSNotFound){
-     message = [message substringWithRange:NSMakeRange(0, range.location + 1)];
-    }
     DLog("BLUEBUBBLESHELPER: Received raw json: %{public}@", message);
     NSError *error;
     NSData *jsonData = [message dataUsingEncoding:NSUTF8StringEncoding];
@@ -183,6 +178,12 @@ NSMutableArray* vettedAliases;
     NSString *transaction = nil;
     if ([dictionary objectForKey:(@"transactionId")] != [NSNull null]) {
         transaction = dictionary[@"transactionId"];
+    }
+    // for some reason the data is sometimes duplicated, so don't act on the same transaction twice in a row
+    static NSString *lastTransaction = nil;
+    if (transaction != nil) {
+        if ([transaction isEqual:lastTransaction]) return;
+        lastTransaction = transaction;
     }
 
     DLog("BLUEBUBBLESHELPER: Message received: %{public}@, %{public}@", event, data);

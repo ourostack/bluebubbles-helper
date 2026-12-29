@@ -55,10 +55,14 @@ static id sharedInstance = nil;
         DLog("BLUEBUBBLESHELPER: Error connecting to socket: %{public}@", err);
     }
     // initiate the 1st read request in anticipation
-    [asyncSocket readDataWithTimeout:(-1) tag:(1)];
+    [self readNextCommand];
 }
 
-
+// The server ends every command with a line break. One read can hold several commands or only part of one,
+// so ask for exactly one line; the socket keeps anything after it for the next request.
+- (void)readNextCommand {
+    [asyncSocket readDataToData:[GCDAsyncSocket LFData] withTimeout:(-1) tag:(1)];
+}
 
 - (void)disconnect {
     [asyncSocket disconnect];
@@ -98,9 +102,9 @@ static id sharedInstance = nil;
     NSString* str = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
     DLog("BLUEBUBBLESHELPER: event: %{public}@ socket:%{public}p didReadData:withTag:%{public}ld", str, sock, tag);
     // initiate a new read request for the next data item
-    [asyncSocket readDataWithTimeout:(-1) tag:(1)];
+    [self readNextCommand];
     // send the data to the handler
-    messageReceivedBlock(self, str);
+    if (str != nil) messageReceivedBlock(self, str);
 }
 
 - (void)socketDidDisconnect:(GCDAsyncSocket *)sock withError:(NSError *)err {
