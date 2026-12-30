@@ -27,7 +27,7 @@ connected() {                                # $1: the Messages that ran before
   while [ $((SECONDS - s)) -lt 180 ]; do sleep 2; now=$(messages); [ -n "$now" ] && [ "$now" != "$1" ] || continue
     lsof -nP -a -p "$now" -iTCP:$port -sTCP:ESTABLISHED >/dev/null 2>&1 && { say "the helper is connected again after $((SECONDS - s)) s"; return 0; }; done; return 1; }
 restart() {                                  # $1: "server" when BlueBubbles itself has to start again
-  real || { [ -z "${OURO_PRETEND_DOWN:-}" ]; return; }
+  real || { [ -z "${OURO_PRETEND_DOWN:-}" ] || { [ "$OURO_PRETEND_DOWN" = styles ] && ! grep -aq textFormatting:tfmt "$asar"; }; return; }     # try-outs only
   local before; before=$(messages)
   if [ "$1" = server ] || ! pgrep -x -U "$uid" BlueBubbles >/dev/null; then
     pkill -x -U "$uid" BlueBubbles; for _ in $(seq 1 30); do pgrep -x -U "$uid" BlueBubbles >/dev/null || break; sleep 1; done
@@ -39,7 +39,8 @@ case "${1:-}" in ''|--undo) ;; --after-update) settle;; *) die "usage: install.s
 xcode-select -p >/dev/null 2>&1 || die "this needs Apple's command line tools. Run xcode-select --install, let that finish, then run this again."
 [ -f "$lib" ] || die "BlueBubbles isn't in $app"
 ver=$(version); [ -n "$ver" ] || die "can't read BlueBubbles' version"
-b="$home/before-$ver"; bad="$b/did-not-connect"
+b="$home/before-$ver"; bad="$b/did-not-connect"; unproven="$b/not-seen-connecting"; plain="$b/did-not-start-with-text-styles"
+job_on() { [ ! -f "$job" ] || launchctl print "gui/$uid/$label" >/dev/null 2>&1 || launchctl bootstrap "gui/$uid" "$job"; }
 
 if [ "${1:-}" = --undo ]; then
   [ -f "$b/helper.dylib" ] || die "nothing kept from BlueBubbles $ver. If ours is in, download BlueBubbles again; to stop keeping it there: launchctl bootout gui/$uid/$label; rm '$job'"
@@ -51,27 +52,39 @@ fi
 
 new=$here/BlueBubblesHelper.dylib; [ -f "$new" ] || die "no BlueBubblesHelper.dylib beside this script: download a release, or run build.sh on this folder first"
 is=$(id_of "$lib"); want=$(id_of "$new"); [ -n "$want" ] && [ -n "$is" ] || die "dwarfdump can't read the helpers, so nothing changed"
-[ "${1:-}" = --after-update ] && [ "$(cat "$bad" 2>/dev/null)" = "$want" ] && die "this helper didn't connect in BlueBubbles $ver before, so it isn't tried again. Run the installer by hand to try once more."
-mkdir -p "$b" && rm -f "$bad" || die "couldn't write $home"; changed=; tmp=$(mktemp -d) || exit 1; trap 'rm -rf "$tmp"' EXIT
+by_hand=; [ "${1:-}" = --after-update ] || by_hand=1
+[ -z "$by_hand" ] && [ "$(cat "$bad" 2>/dev/null)" = "$want" ] && die "this helper didn't connect in BlueBubbles $ver before, so it isn't tried again. Run the installer by hand to try once more."
+mkdir -p "$b" && { [ -z "$by_hand" ] || rm -f "$bad" "$plain"; } || die "couldn't write $home"; changed=; tmp=$(mktemp -d) || exit 1; trap 'rm -rf "$tmp"' EXIT
+if [ -n "$by_hand" ] && real; then trap 'rm -rf "$tmp"; job_on' EXIT; launchctl bootout "gui/$uid/$label" 2>/dev/null; fi     # so the job doesn't step in half way
 cp "$lib" "$tmp/helper.dylib" || die "couldn't copy the helper that's there, so nothing changed"
-if [ "$is" = "$want" ]; then say "helper: already ours"
+if [ "$is" = "$want" ] && [ -f "$unproven" ] && [ -f "$b/helper.dylib" ]; then      # stopped before it was seen connecting, as in a restart of the Mac
+  cp "$b/helper.dylib" "$tmp/helper.dylib" || die "couldn't read $b"; changed=messages; say "helper: ours is in, checking that it connects"
+elif [ "$is" = "$want" ]; then say "helper: already ours"
 elif [ "$is" = $STOCK ] || ours "$lib"; then
   [ "$is" != $STOCK ] || put "$lib" "$b/helper.dylib" || die "couldn't keep a copy of BlueBubbles' own helper, so nothing changed"
+  touch "$unproven" || die "couldn't write $home"
   put_helper "$new" || die "macOS refused the change; nothing changed"; changed=messages; say "helper: ours is in"
 else die "helper: BlueBubbles $ver has one this doesn't know ($is), left alone. Check whether it has both fixes. If so, this fork isn't needed any more."; fi
-python3 "$here/patch-server.py" "$asar" "$tmp/app.asar"; r=$?
+if [ -f "$plain" ]; then r=4; else python3 "$here/patch-server.py" "$asar" "$tmp/app.asar"; r=$?; fi
 case $r in
   0) if cp "$asar" "$tmp/old.asar" && put "$asar" "$b/app.asar" && same_version && put "$tmp/app.asar" "$asar"; then changed=server; say "server: passes text styles on now"
      else rm -f "$tmp/old.asar"; r=1; say "server: couldn't change it, so replies stay without text styles"; fi;;
   3) say "server: already passes text styles on";;
+  4) say "server: BlueBubbles $ver didn't start with text styles before, so replies stay without them";;
   *) say "server: BlueBubbles $ver looks different inside, so replies stay without text styles until patch-server.py knows it";;
 esac
-if [ -n "$changed" ] && ! restart $changed; then
+up=1; [ -z "$changed" ] || restart $changed || up=
+if [ -z "$up" ] && [ -f "$tmp/old.asar" ] && same_version; then      # perhaps it's the server change: without it, is the helper fine?
+  say "nothing connected; trying again without the server change"; put "$tmp/old.asar" "$asar"
+  if restart server; then up=1; r=4; touch "$plain"; say "server: BlueBubbles $ver doesn't start with text styles, so replies stay without them"; fi
+fi
+if [ -z "$up" ]; then
   same_version || die "BlueBubbles was updated meanwhile, so its files stay as they are"
   echo "$want" > "$bad"; say "the helper didn't connect; putting back what was there"
-  put_helper "$tmp/helper.dylib"; [ -f "$tmp/old.asar" ] && put "$tmp/old.asar" "$asar"; restart $changed || say "STILL NOT CONNECTED with the old files"; exit 1
+  put_helper "$tmp/helper.dylib"; rm -f "$unproven"; restart messages || say "STILL NOT CONNECTED with the old files"; exit 1
 fi
-if [ "$here" != "$home" ]; then cp "$here/install.sh" "$here/patch-server.py" "$new" "$home/" || die "it's in, but couldn't be kept in $home, so an update of BlueBubbles will undo it"; fi     # only once it has worked
+rm -f "$unproven"
+if [ "$here" != "$home" ]; then put "$new" "$home/BlueBubblesHelper.dylib" && put "$here/patch-server.py" "$home/patch-server.py" && put "$here/install.sh" "$home/install.sh" || die "it's in, but couldn't be kept in $home, so an update of BlueBubbles will undo it"; fi     # only once it has worked
 if real && [ "$here" != "$home" ]; then      # run again whenever BlueBubbles' files change, so an update can't quietly undo this
   mkdir -p "$(dirname "$job")"; cat > "$job" <<P
 <?xml version="1.0" encoding="UTF-8"?><!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -80,7 +93,6 @@ if real && [ "$here" != "$home" ]; then      # run again whenever BlueBubbles' f
 <key>WatchPaths</key><array><string>$asar</string><string>$lib</string></array><key>RunAtLoad</key><true/>
 <key>StandardOutPath</key><string>$home/install.log</string><key>StandardErrorPath</key><string>$home/install.log</string></dict></plist>
 P
-  launchctl bootout "gui/$uid/$label" 2>/dev/null; sleep 1
   launchctl bootstrap "gui/$uid" "$job" && say "an update of BlueBubbles gets them back by itself; the log is $home/install.log" || die "it's in, but the job that puts it back after an update didn't start"
 fi
 [ $r = 0 ] || [ $r = 3 ] || exit 2
