@@ -41,7 +41,7 @@ When a BlueBubbles release has both fixes. To check a release: send a text with 
 
 - Text styles, helper: merged in [bluebubbles-helper#50](https://github.com/BlueBubblesApp/bluebubbles-helper/pull/50), not released.
 - Text styles, server: [bluebubbles-server#766](https://github.com/BlueBubblesApp/bluebubbles-server/pull/766) is merged, not released. [#907](https://github.com/BlueBubblesApp/bluebubbles-server/pull/907) is open.
-- Whole commands: UPSTREAM_PR
+- Whole commands: [bluebubbles-helper#86](https://github.com/BlueBubblesApp/bluebubbles-helper/pull/86) is open. It changes the unreleased rewrite. The same fix for 0.0.21 is here.
 
 ## Why it starts from 0.0.21
 
