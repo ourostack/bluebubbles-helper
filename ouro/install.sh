@@ -20,9 +20,9 @@ messages() { pgrep -x -U "$uid" Messages | head -1; }
 put() { cp "$1" "$2.new" && chmod 755 "$2.new" && mv -f "$2.new" "$2" || { rm -f "$2.new"; return 1; }; }     # beside it first, so a refusal changes nothing
 put_helper() { put "$1" "$lib" && printf %s "$(md5 -q "$1")" > "$lib.md5"; }
 connected() {                                # $1: the Messages that ran before
-  local port=$((45670 + uid - 501)) now t; [ $port -lt 45670 ] && port=45670; [ $port -gt 65535 ] && port=65535
+  local port=$((45670 + uid - 501)) now t s=$SECONDS; [ $port -lt 45670 ] && port=45670; [ $port -gt 65535 ] && port=65535
   for t in $(seq 1 90); do sleep 2; now=$(messages); [ -n "$now" ] && [ "$now" != "$1" ] || continue
-    lsof -nP -a -p "$now" -iTCP:$port -sTCP:ESTABLISHED >/dev/null 2>&1 && { say "the helper is connected again after about $((t * 2)) s"; return 0; }; done; return 1; }
+    lsof -nP -a -p "$now" -iTCP:$port -sTCP:ESTABLISHED >/dev/null 2>&1 && { say "the helper is connected again after about $((SECONDS - s)) s"; return 0; }; done; return 1; }
 restart() {                                  # $1: "server" when BlueBubbles itself has to start again
   real || return 0; local before; before=$(messages)
   if [ "$1" = server ] || ! pgrep -x -U "$uid" BlueBubbles >/dev/null; then
