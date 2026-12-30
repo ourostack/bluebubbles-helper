@@ -24,6 +24,9 @@ def patch(s):
     return s
 src, out = sys.argv[1:]
 f = open(src, "rb"); _, hsize, _, jlen = struct.unpack("<4I", f.read(16)); head = json.loads(f.read(jlen)); base = 8 + hsize
+def ends(d): return max([ends(x) if "files" in x else int(x["offset"]) + x["size"] if "offset" in x else 0 for x in d["files"].values()] or [0])
+f.seek(0, 2)
+if f.tell() < base + ends(head): sys.exit("app.asar isn't all there yet, nothing written")            # an update may still be copying it
 n = head["files"]["dist"]["files"]["main.js"]
 f.seek(base + int(n["offset"])); old = f.read(n["size"]).decode()
 if "textFormatting" in old: sys.exit(3)

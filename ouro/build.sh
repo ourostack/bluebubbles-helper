@@ -17,5 +17,5 @@ xcrun clang -dynamiclib -arch arm64e -arch arm64 -arch x86_64 -mmacosx-version-m
   -sectcreate __TEXT __ouro "$t/mark" -install_name @rpath/BlueBubblesHelper.dylib -o "$out/BlueBubblesHelper.dylib"
 codesign -f -s - "$out/BlueBubblesHelper.dylib"
 md5 -q "$out/BlueBubblesHelper.dylib" | tr -d '\n' > "$out/BlueBubblesHelper.dylib.md5"
-xcrun clang -fobjc-arc -w -mmacosx-version-min=12.0 -framework Foundation -sectcreate __TEXT __info_plist "$here/test/Info.plist" "$here/test/harness.m" -o "$t/harness"
-python3 "$here/test/run.py" "$t/harness" "$out/BlueBubblesHelper.dylib"
+xcrun clang -fobjc-arc -w -mmacosx-version-min=12.0 -framework Foundation -sectcreate __TEXT __info_plist "$here/test/Info.plist" "$here/test/harness.m" -o "$out/harness"
+python3 "$here/test/run.py" "$out/harness" "$out/BlueBubblesHelper.dylib"
