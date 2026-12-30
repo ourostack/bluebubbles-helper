@@ -44,7 +44,7 @@ job_on() { [ ! -f "$job" ] || launchctl print "gui/$uid/$label" >/dev/null 2>&1 
 
 if [ "${1:-}" = --undo ]; then
   [ -f "$b/helper.dylib" ] || die "nothing kept from BlueBubbles $ver. If ours is in, download BlueBubbles again; to stop keeping it there: launchctl bootout gui/$uid/$label; rm '$job'"
-  launchctl bootout "gui/$uid/$label" 2>/dev/null; rm -f "$job"; what=messages
+  real && { launchctl bootout "gui/$uid/$label" 2>/dev/null; rm -f "$job"; }; what=messages
   put_helper "$b/helper.dylib" || die "macOS refused the change"
   [ -f "$b/app.asar" ] && { put "$b/app.asar" "$asar" || die "macOS refused the change"; what=server; }
   restart $what || die "BlueBubbles' own files are back, but the helper hasn't connected"; say "BlueBubbles is as it came"; exit 0
