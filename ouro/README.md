@@ -14,7 +14,7 @@ curl -fsSL https://github.com/ourostack/bluebubbles-helper/releases/latest/downl
 /tmp/bluebubbles-fixes/install.sh
 ```
 
-The first time, BlueBubbles and Messages both restart. Texts wait meanwhile: about half a minute on a Mac with room, a minute and a half on a very busy one. If the helper doesn't connect within 3 minutes, the script puts the old files back and doesn't try that helper again by itself in that version of BlueBubbles, so let it finish.
+The first time, BlueBubbles and Messages both restart. Texts wait meanwhile: usually under a minute, but about two minutes on a very busy Mac. If the helper doesn't connect within 3 minutes, the script puts the old files back and doesn't try that helper again by itself in that version of BlueBubbles, so let it finish.
 
 To put back what BlueBubbles came with: `"$HOME/Library/Application Support/ouro-bluebubbles/install.sh" --undo`
 
@@ -27,7 +27,7 @@ To put back what BlueBubbles came with: `"$HOME/Library/Application Support/ouro
 
 ## When BlueBubbles updates
 
-An update replaces the app, and both fixes with it. The installer leaves a small job (`bot.ouro.bluebubbles-fixes`) that notices, waits until the update has finished copying, and puts them back a minute or two later. Sometimes it leaves things as the update made them, and says so in `~/Library/Application Support/ouro-bluebubbles/install.log`:
+An update replaces the app, and both fixes with it. The installer leaves a small job (`bot.ouro.bluebubbles-fixes`) that notices, waits until the update has finished copying, and puts them back. On a very busy Mac that took 8 minutes from start to finish. Until then, BlueBubbles runs without the fixes. Sometimes it leaves things as the update made them, and says so in `~/Library/Application Support/ouro-bluebubbles/install.log`:
 
 - The update has a helper it doesn't know. That may be a release with the fixes in it, so nothing is changed.
 - The server's code has changed too much to patch, or BlueBubbles doesn't start with the change. Replies then arrive without text styles.
