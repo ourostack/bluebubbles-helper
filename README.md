@@ -1,3 +1,5 @@
+> **This is a small fork, kept only until BlueBubbles releases both fixes itself.** It is helper 0.0.21 plus text styles ([#50](https://github.com/BlueBubblesApp/bluebubbles-helper/pull/50)) and acting on every command the server sends. How to install it, and when to drop it: [ouro/README.md](ouro/README.md). For anything else, use [BlueBubbles' own repository](https://github.com/BlueBubblesApp/bluebubbles-helper).
+
 ## BlueBubbles Helper Bundle (Private API)
 
 This is the repo for the bundle containing code to perform various tasks not accessible through Apple's AppleScript, for example sending tapbacks or typing indicators.
