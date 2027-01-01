@@ -34,7 +34,7 @@ An update replaces the app, and both fixes with it. The installer leaves a small
 - The helper didn't connect in that version before.
 - macOS doesn't let the job change the app. The job has put the helper back on one Mac, with an app that had been changed before. That hasn't been tried on an app straight from an update.
 
-Nothing reads that log for you yet, so look at it after an update.
+On a Mac where an Ouro agent texts through BlueBubbles, `ouro-v2 doctor` has a `bluebubbles fixes` line. It turns red while BlueBubbles' helper isn't ours, quotes the last line of that log and says what to do. It doesn't check the server change, so send a text with bold in it after an update.
 
 ## When to drop this fork
 
